@@ -1,5 +1,5 @@
 // Vectorized SAXPY kernel using wide memory accesses
-__kernel void saxpy_bw(float a,
+__kernel void saxpy(float a,
                        __global const float4 *x,
                        __global float4 *y)
 {
