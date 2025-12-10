@@ -1,41 +1,17 @@
-// Copyright (C) 2013-2017 Altera Corporation, San Jose, California, USA. All rights reserved.
-// Permission is hereby granted, free of charge, to any person obtaining a copy of this
-// software and associated documentation files (the "Software"), to deal in the Software
-// without restriction, including without limitation the rights to use, copy, modify, merge,
-// publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to
-// whom the Software is furnished to do so, subject to the following conditions:
-// The above copyright notice and this permission notice shall be included in all copies or
-// substantial portions of the Software.
-// 
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-// OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-// NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-// HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-// WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-// OTHER DEALINGS IN THE SOFTWARE.
-// 
-// This agreement shall be governed in all respects by the laws of the State of California and
-// by the laws of the United States of America.
-
- // ACL kernel for performing SAXPY operation y = a*x + y, where a is a scalar, and x,y are vectors
-__kernel void saxpy(float a,
-                    __global const float *x, 
-                    __global float *y,
-                    int block_width)
+// Vectorized SAXPY kernel using wide memory accesses
+__kernel void saxpy_bw(float a,
+                       __global const float4 *x,
+                       __global float4 *y)
 {
-    // Get index of the work item
-    int index = get_global_id(0);
+    int gid = get_global_id(0);
 
-    // Parallelize kernel into blocks of fixed width which can be unrolled.
-    // No dependence between loop iterations, so full unrolling is possible.
-    if (index % block_width == 0) {
-        for (int i=0; i<block_width; ++i) {
-            #pragma unroll 8
-            // Do SAXPY float *y on the appropriate vector element
-            y[index+i] = a * x[index+i] + y[index+i];
-        }
-    }
+    // Load 4 floats at once (widened bus)
+    float4 xv = x[gid];
+    float4 yv = y[gid];
+
+    // Perform SAXPY on 4 elements in parallel
+    yv = a * xv + yv;
+
+    // Store 4 floats at once
+    y[gid] = yv;
 }
-
