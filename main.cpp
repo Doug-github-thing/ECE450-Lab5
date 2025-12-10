@@ -44,6 +44,7 @@ using namespace aocl_utils;
 
 // Define scalar value A for SAXPY operation
 static const float input_a = 1.5;
+static const int kernel_block_width = 8;
 
 // OpenCL runtime configuration
 cl_platform_id platform = NULL;
@@ -297,8 +298,11 @@ void run() {
     
     status = clSetKernelArg(kernel[i], argi++, sizeof(cl_mem), &input_x_buf[i]);
     checkError(status, "Failed to set argument %d", argi - 1);
-
+    
     status = clSetKernelArg(kernel[i], argi++, sizeof(cl_mem), &input_y_buf[i]);
+    checkError(status, "Failed to set argument %d", argi - 1);
+
+    status = clSetKernelArg(kernel[i], argi++, sizeof(cl_int), (void*)&kernel_block_width);
     checkError(status, "Failed to set argument %d", argi - 1);
 #else
     status = clSetKernelArg(kernel[i], argi++, sizeof(cl_float), (void*)&input_a);

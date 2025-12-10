@@ -22,12 +22,20 @@
  // ACL kernel for performing SAXPY operation y = a*x + y, where a is a scalar, and x,y are vectors
 __kernel void saxpy(float a,
                     __global const float *x, 
-                    __global float *y)
+                    __global float *y,
+                    int block_width)
 {
     // Get index of the work item
     int index = get_global_id(0);
 
-    // Do SAXPY l float *yon the appropriate vector element
-    y[index] = a * x[index] + y[index];
+    // Parallelize kernel into blocks of fixed width which can be unrolled.
+    // No dependence between loop iterations, so full unrolling is possible.
+    if (index % block_width == 0) {
+        for (int i=0; i<block_width; ++i) {
+            #pragma unroll 8
+            // Do SAXPY float *y on the appropriate vector element
+            y[index+i] = a * x[index+i] + y[index+i];
+        }
+    }
 }
 
